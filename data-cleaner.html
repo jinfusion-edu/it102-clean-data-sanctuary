@@ -61,7 +61,90 @@
         // Display raw inventory on screen immediately
         document.getElementById("rawDisplay").textContent = JSON.stringify(dirtyInventory, null, 2);
 
-        // YOUR CODE WILL GO HERE
+        /* ------------------------------------------------------------------
+           STEP 1 - the cleaning logic requested from the AI.
+
+           The AI was asked for two approaches. Approach A (a standard for
+           loop pushing into a new array) is kept in EXPLANATION.md; APPROACH B
+           is the one implemented here.
+
+           Why B: .filter() cannot mutate dirtyInventory and always hands back
+           a brand-new array, so the "return a brand-new array" requirement is
+           guaranteed by the method itself rather than by remembering to do it.
+           Approach A is equally correct but re-implements, by hand, the thing
+           .filter() already is - and every hand-written index loop is one
+           off-by-one away from dropping the last product.
+
+           The test lives in its own named function so the rule can be read as
+           three plain sentences instead of one dense boolean.
+           ------------------------------------------------------------------ */
+        function isValidProduct(item) {
+            // Rule 1: throw out anything that is not a string. This catches
+            // both 404 (a number) and undefined. Note typeof null === "object",
+            // so null would be caught here too if the data ever grows one.
+            if (typeof item !== "string") {
+                return false;
+            }
+
+            // Rule 2: throw out empty strings AND strings that are nothing but
+            // blank spacing. .trim() collapses "   " to "", so a single test
+            // covers both. This is the "implicit" problem the assignment warns
+            // that AI assistants miss - item !== "" alone would let "   "
+            // straight through and render a blank bullet.
+            if (item.trim() === "") {
+                return false;
+            }
+
+            // Rule 3: throw out the error sentinel.
+            //
+            // Deliberately an EXACT equality test, not .includes("UNKNOWN").
+            // A substring test passes this particular dataset, but it is
+            // precisely the defect the assignment tells us to hunt: it would
+            // also delete a real product legitimately named something like
+            // "UNKNOWN_PRODUCT Replacement Cable". Matching the whole value
+            // keeps the filter narrow.
+            if (item === "UNKNOWN_PRODUCT") {
+                return false;
+            }
+
+            return true;
+        }
+
+        function cleanData(rawData) {
+            // .filter() keeps every element for which the test returns true,
+            // and returns a new array. dirtyInventory is left untouched, which
+            // is what lets the "Raw Dirty Array" panel keep showing the mess
+            // side-by-side with the cleaned output.
+            return rawData.filter(isValidProduct);
+        }
+
+        /* ------------------------------------------------------------------
+           STEP 2 - connecting the function to the page. The student's work.
+           ------------------------------------------------------------------ */
+        const cleanButton = document.getElementById("cleanBtn");
+        const cleanListDisplay = document.getElementById("cleanListDisplay");
+
+        cleanButton.addEventListener("click", function () {
+            // 1. Clean the array.
+            const cleanItems = cleanData(dirtyInventory);
+
+            // 2. Render it with our own loop. .forEach() is one of the two
+            //    mechanisms the assignment names.
+            //
+            //    The string is built up piece by piece rather than assigning
+            //    the array to innerHTML directly - handing an ARRAY to
+            //    innerHTML makes the browser call toString() on it, which
+            //    inserts a comma between every entry. That is the stray-comma
+            //    bug, and building a string is what prevents it.
+            let listHTML = "";
+
+            cleanItems.forEach(function (productName) {
+                listHTML += "<li>" + productName + "</li>";
+            });
+
+            // 3. Inject into the output container.
+            cleanListDisplay.innerHTML = listHTML;
+        });
     </script>
 </body>
 </html>
